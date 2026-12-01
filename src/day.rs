@@ -1,0 +1,62 @@
+use crate::day::AoCError::{DayError, DayNotImplemented};
+use crate::day1::Day1;
+use std::num::{NonZero, ParseIntError};
+use thiserror::Error;
+
+const INPUTS: &[&'static str] = &[
+    include_str!("../inputs/day1.txt"),
+];
+const TEST_INPUTS: &[&'static str] = &[
+    include_str!("../tests/day1.txt"),
+];
+
+const fn min(a: usize, b: usize) -> usize {
+    if a < b { a } else { b }
+}
+
+const N_DAYS: usize = min(INPUTS.len(), TEST_INPUTS.len());
+
+#[derive(Error, Debug)]
+pub enum AoCError {
+    #[error("Parse error: {0}")]
+    ParseError(String),
+    #[error("Invalid day {0}. Must be in [1, {N_DAYS}]")]
+    DayError(u8),
+    #[error("Day {0} not implemented yet")]
+    DayNotImplemented(u8),
+    #[error("Logic error: {0}")]
+    LogicError(String)
+}
+
+impl From<ParseIntError> for AoCError {
+    fn from(value: ParseIntError) -> Self {
+        Self::ParseError(value.to_string())
+    }
+}
+
+pub type Int = u64;
+pub type Res = Result<Int, AoCError>;
+
+pub trait Day {
+    fn part_1(&self) -> Res;
+    fn part_2(&self) -> Res;
+}
+
+pub fn instantiate(day: NonZero<u8>, test_instance: bool) -> Result<Box<dyn Day>, AoCError> {
+    let day = day.get();
+    let day_idx = (day - 1) as usize;
+    if day_idx >= INPUTS.len() {
+        return Err(DayError(day));
+    }
+
+    let data = if test_instance {
+        TEST_INPUTS[day_idx]
+    } else {
+        INPUTS[day_idx]
+    };
+
+    match day {
+        1 => Ok(Box::new(Day1::new(data)?)),
+        _ => Err(DayNotImplemented(day)),
+    }
+}
