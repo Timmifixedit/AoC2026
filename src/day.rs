@@ -4,16 +4,19 @@ use std::num::{NonZero, ParseIntError};
 use thiserror::Error;
 use crate::day2::Day2;
 use crate::day3::Day3;
+use crate::day4::Day4;
 
 const INPUTS: &[&'static str] = &[
     include_str!("../inputs/day1.txt"),
     include_str!("../inputs/day2.txt"),
     include_str!("../inputs/day3.txt"),
+    include_str!("../inputs/day4.txt"),
 ];
 const TEST_INPUTS: &[&'static str] = &[
     include_str!("../tests/day1.txt"),
     include_str!("../tests/day2.txt"),
     include_str!("../tests/day3.txt"),
+    include_str!("../tests/day4.txt"),
 ];
 
 const fn min(a: usize, b: usize) -> usize {
@@ -65,6 +68,7 @@ pub fn instantiate(day: NonZero<u8>, test_instance: bool) -> Result<Box<dyn Day>
         1 => Ok(Box::new(Day1::new(data)?)),
         2 => Ok(Box::new(Day2::new(data)?)),
         3 => Ok(Box::new(Day3::new(data)?)),
+        4 => Ok(Box::new(Day4::new(data))),
         _ => Err(DayNotImplemented(day)),
     }
 }
