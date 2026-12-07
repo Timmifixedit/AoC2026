@@ -35,7 +35,7 @@ impl Day for Day1 {
             .rev()
             .take(3)
             .map(|(a, _)| *a)
-            .fold(1, |acc, id| acc * id))
+            .fold(1, |acc, id| acc * id).into())
     }
 
     fn part_2(&self) -> Res {
@@ -48,6 +48,6 @@ impl Day for Day1 {
             .iter()
             .take(3)
             .map(|(a, _)| *a)
-            .fold(1, |acc, id| acc * id))
+            .fold(1, |acc, id| acc * id).into())
     }
 }

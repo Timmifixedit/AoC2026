@@ -176,7 +176,7 @@ fn get_angles(anchors: &[Vector2<f64>; 3], target: &[Vector2<f64>; 3]) -> (f64, 
 impl Day for Day6 {
     fn part_1(&self) -> Res {
         let grid = self.construct_grid()?;
-        Ok(grid[grid.len() / 2][grid[0].len() / 2])
+        Ok(grid[grid.len() / 2][grid[0].len() / 2].into())
     }
 
     fn part_2(&self) -> Res {
@@ -195,6 +195,7 @@ impl Day for Day6 {
         let translation = REAL_COORDS[0] - rot * anchors[0];
         let target_coords = rot * target + translation;
         println!("target_coords: {:?}", target_coords);
-        Ok(0)
+        let point = (target_coords.x as Int, target_coords.y as Int);
+        Ok(point.into())
     }
 }

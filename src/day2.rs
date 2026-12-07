@@ -1,11 +1,11 @@
 use crate::day::AoCError::LogicError;
-use crate::day::{AoCError, Day, Int, Res};
+use crate::day::{AoCError, Day, Int, Res, Solution};
 
 pub struct Day2 {
     program: String,
 }
 
-fn map_char(c: char) -> Res {
+fn map_char(c: char) -> Result<Int, AoCError> {
     match c {
         'r' => Ok(0),
         'o' => Ok(1),
@@ -17,7 +17,7 @@ fn map_char(c: char) -> Res {
     }
 }
 
-fn transition(from: char, to: char) -> Res {
+fn transition(from: char, to: char) -> Result<Int, AoCError> {
     let from = map_char(from)?;
     let to = map_char(to)?;
     let mut dist = to + 6 - from;
@@ -43,7 +43,7 @@ impl Day for Day2 {
             sum += transition(pos, c)?;
             pos = c;
         }
-        Ok(sum)
+        Ok(sum.into())
     }
 
     fn part_2(&self) -> Res {
@@ -64,6 +64,6 @@ impl Day for Day2 {
             pos = dest;
         }
 
-        Ok(sum)
+        Ok(sum.into())
     }
 }

@@ -62,7 +62,7 @@ impl Day3 {
         Ok(Self { field })
     }
 
-    fn test_rect(&self, len: usize, rotation: usize) -> Res {
+    fn test_rect(&self, len: usize, rotation: usize) -> Result<Int, AoCError> {
         use nalgebra::Point2 as P;
         let mut ret = 0;
         for x in (0 + rotation)..self.field.ncols() - len + rotation {
@@ -81,7 +81,7 @@ impl Day for Day3 {
         for len in 1..min(self.field.ncols(), self.field.nrows()) {
             ret += self.test_rect(len, 0)?;
         }
-        Ok(ret)
+        Ok(ret.into())
     }
 
     fn part_2(&self) -> Res {
@@ -91,6 +91,6 @@ impl Day for Day3 {
                 ret += self.test_rect(len, rotation)?;
             }
         }
-        Ok(ret)
+        Ok(ret.into())
     }
 }

@@ -81,7 +81,7 @@ impl Day for Day4 {
             }
         }
 
-        Ok(sum)
+        Ok(sum.into())
     }
 
     fn part_2(&self) -> Res {
@@ -90,7 +90,7 @@ impl Day for Day4 {
         for len in min_len..=barcode.len() {
             let pattern = Pattern::new(len);
             if pattern.matches(&barcode) {
-                return Ok(len as Int);
+                return Ok((len as Int).into());
             }
         }
 

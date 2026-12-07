@@ -1,3 +1,4 @@
+use std::fmt::{Display, Formatter};
 use crate::day::AoCError::{DayError, DayNotImplemented};
 use crate::day1::Day1;
 use std::num::{NonZero, ParseIntError};
@@ -50,7 +51,34 @@ impl From<ParseIntError> for AoCError {
 }
 
 pub type Int = u64;
-pub type Res = Result<Int, AoCError>;
+
+pub enum Solution {
+    Int(Int),
+    Point(Int, Int),
+}
+
+impl From<Int> for Solution {
+    fn from(value: Int) -> Self {
+        Self::Int(value)
+    }
+}
+
+impl From<(Int, Int)> for Solution {
+    fn from(value: (Int, Int)) -> Self {
+        Self::Point(value.0, value.1)
+    }
+}
+
+impl Display for Solution {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Solution::Int(i) => write!(f, "{}", i),
+            Solution::Point(x, y) => write!(f, "({}, {})", x, y),
+        }
+    }
+}
+
+pub type Res = Result<Solution, AoCError>;
 
 pub trait Day {
     fn part_1(&self) -> Res;

@@ -126,7 +126,7 @@ impl Day for Day5 {
             results.extend(new);
         }
 
-        Ok(results.into_iter().fold(0, |acc, x| acc + x))
+        Ok(results.into_iter().fold(0, |acc, x| acc + x).into())
     }
 
     fn part_2(&self) -> Res {
@@ -157,6 +157,6 @@ impl Day for Day5 {
             results.extend(new);
         }
 
-        Ok(results.into_iter().fold(0, |acc, x| acc + x))
+        Ok(results.into_iter().fold(0, |acc, x| acc + x).into())
     }
 }
