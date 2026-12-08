@@ -58,6 +58,7 @@ pub type Int = u64;
 pub enum Solution {
     Int(Int),
     Point(Int, Int),
+    String(String)
 }
 
 impl From<Int> for Solution {
@@ -72,11 +73,18 @@ impl From<(Int, Int)> for Solution {
     }
 }
 
+impl From<String> for Solution {
+    fn from(value: String) -> Self {
+        Self::String(value)
+    }
+}
+
 impl Display for Solution {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             Solution::Int(i) => write!(f, "{}", i),
             Solution::Point(x, y) => write!(f, "({}, {})", x, y),
+            Solution::String(s) => write!(f, "{}", s),
         }
     }
 }
