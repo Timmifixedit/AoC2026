@@ -3,6 +3,7 @@ use crate::day::AoCError::{DayError, DayNotImplemented};
 use crate::day1::Day1;
 use std::num::{NonZero, ParseIntError};
 use thiserror::Error;
+use crate::day10::Day10;
 use crate::day2::Day2;
 use crate::day3::Day3;
 use crate::day4::Day4;
@@ -22,6 +23,7 @@ const INPUTS: &[&'static str] = &[
     include_str!("../inputs/day7.txt"),
     include_str!("../inputs/day8.txt"),
     include_str!("../inputs/day9.txt"),
+    include_str!("../inputs/day10.txt"),
 ];
 const TEST_INPUTS: &[&'static str] = &[
     include_str!("../tests/day1.txt"),
@@ -33,6 +35,7 @@ const TEST_INPUTS: &[&'static str] = &[
     include_str!("../tests/day7.txt"),
     include_str!("../tests/day8.txt"),
     include_str!("../tests/day9.txt"),
+    include_str!("../tests/day10.txt"),
 ];
 
 const fn min(a: usize, b: usize) -> usize {
@@ -125,6 +128,7 @@ pub fn instantiate(day: NonZero<u8>, test_instance: bool) -> Result<Box<dyn Day>
         7 => Ok(Box::new(Day7::new(data)?)),
         8 => Ok(Box::new(Day8::new(data)?)),
         9 => Ok(Box::new(Day9::new(data)?)),
+        10 => Ok(Box::new(Day10::new(data))),
         _ => Err(DayNotImplemented(day)),
     }
 }

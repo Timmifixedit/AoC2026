@@ -1,0 +1,204 @@
+use crate::day::{AoCError, Day, Int, Res};
+use nalgebra::DMatrix;
+use std::cmp::{Ordering, Reverse};
+use std::collections::{BinaryHeap, HashSet};
+use std::rc::Rc;
+
+pub struct Day10 {
+    fields: Vec<DMatrix<char>>,
+}
+
+impl Day10 {
+    pub fn new(input: &str) -> Self {
+        let mut buffer = Vec::new();
+        let mut width = 0;
+        let mut height = 0;
+        let mut fields = Vec::new();
+        for line in input.trim().lines() {
+            if line.is_empty() {
+                let b = std::mem::take(&mut buffer);
+                fields.push(DMatrix::<char>::from_row_iterator(
+                    height,
+                    width,
+                    b.into_iter(),
+                ));
+                height = 0;
+            } else {
+                height += 1;
+                width = line.len();
+                buffer.extend(line.chars());
+            }
+        }
+
+        let b = std::mem::take(&mut buffer);
+        fields.push(DMatrix::<char>::from_row_iterator(
+            height,
+            width,
+            b.into_iter(),
+        ));
+
+        Self { fields }
+    }
+}
+
+fn adjacent(grid: &DMatrix<char>, pos: &(usize, usize)) -> Vec<(usize, usize)> {
+    let above = pos.0.checked_sub(1).map(|y| (y, pos.1));
+    let below = if pos.0 < grid.nrows() - 1 {
+        Some((pos.0 + 1, pos.1))
+    } else {
+        None
+    };
+    let left = pos.1.checked_sub(1).map(|x| (pos.0, x));
+    let right = if pos.1 < grid.ncols() - 1 {
+        Some((pos.0, pos.1 + 1))
+    } else {
+        None
+    };
+
+    vec![
+        above.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
+        below.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
+        left.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
+        right.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+#[derive(Debug, Clone, Eq)]
+struct SearchNode {
+    pos: (usize, usize),
+    parent: Option<Rc<SearchNode>>,
+    g_value: usize,
+    f_value: usize,
+}
+
+impl PartialEq<Self> for SearchNode {
+    fn eq(&self, other: &Self) -> bool {
+        self.f_value == other.f_value
+    }
+}
+
+impl PartialOrd for SearchNode {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        self.f_value.partial_cmp(&other.f_value)
+    }
+}
+
+impl Ord for SearchNode {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.partial_cmp(other).unwrap()
+    }
+}
+
+impl SearchNode {
+    fn descendent_of(
+        parent: Option<Rc<SearchNode>>,
+        pos: (usize, usize),
+        h_value: usize,
+    ) -> Reverse<Self> {
+        let g_value = parent.as_ref().map(|p| p.g_value + 1).unwrap_or(0);
+        Reverse(Self {
+            pos,
+            parent,
+            g_value,
+            f_value: g_value + h_value,
+        })
+    }
+}
+
+fn a_star(
+    grid: &DMatrix<char>,
+    start: &(usize, usize),
+    goal: &(usize, usize),
+) -> Option<SearchNode> {
+    let mut open = BinaryHeap::new();
+    open.push(SearchNode::descendent_of(None, start.clone(), 0));
+    let mut visited = HashSet::new();
+    let h = |pos: &(usize, usize)| {
+        let dx = pos.0.abs_diff(goal.0);
+        let dy = pos.1.abs_diff(goal.1);
+        dx + dy
+    };
+    while !open.is_empty() {
+        let curr = open.pop().unwrap();
+        if curr.0.pos == *goal {
+            return Some(curr.0);
+        }
+
+        visited.insert(curr.0.pos);
+        let neighbors = adjacent(grid, &curr.0.pos);
+        for n in neighbors {
+            if visited.contains(&n) {
+                continue;
+            }
+
+            let h_value = h(&n);
+            open.push(SearchNode::descendent_of(
+                Some(Rc::new(curr.0.clone())),
+                n,
+                h_value,
+            ));
+        }
+    }
+
+    None
+}
+
+fn reconstruct_path(curr: &SearchNode) -> Vec<(usize, usize)> {
+    let mut path = vec![curr.pos];
+    let mut curr = curr;
+    while let Some(parent) = &curr.parent {
+        path.push(parent.pos);
+        curr = parent;
+    }
+    path.reverse();
+    path
+}
+
+/// Assumes vertically separated regions
+fn get_robot_goal_pairs(grid: &DMatrix<char>) -> Vec<((usize, usize), (usize, usize))> {
+    let mut ret = vec![];
+    let mut pos_robot = None;
+    let mut pos_goal = None;
+    for col in 0..grid.ncols() {
+        for row in 0..grid.nrows() {
+            match grid[(row, col)] {
+                '@' => pos_robot = Some((row, col)),
+                'S' => pos_goal = Some((row, col)),
+                _ => continue,
+            }
+
+            if pos_robot.is_some() && pos_goal.is_some() {
+                ret.push((pos_robot.take().unwrap(), pos_goal.take().unwrap()));
+            }
+        }
+    }
+
+    ret
+}
+
+impl Day for Day10 {
+    fn part_1(&self) -> Res {
+        let mut product = 1;
+        for (n, grid) in self.fields.iter().enumerate() {
+            let robot_pairs = get_robot_goal_pairs(&grid);
+            let mut sum = 0;
+            for (robot, goal) in robot_pairs {
+                let node = a_star(&grid, &robot, &goal).ok_or(AoCError::LogicError(format!(
+                    "No path found for robot at {robot:?} and goal {goal:?} in field {n}"
+                )))?;
+                let path = reconstruct_path(&node);
+                sum += path.len() - 1;
+            }
+            product *= sum as Int;
+        }
+
+        Ok(product.into())
+    }
+
+    fn part_2(&self) -> Res {
+        todo!()
+    }
+}
