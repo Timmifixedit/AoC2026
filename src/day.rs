@@ -10,6 +10,7 @@ use crate::day5::Day5;
 use crate::day6::Day6;
 use crate::day7::Day7;
 use crate::day8::Day8;
+use crate::day9::Day9;
 
 const INPUTS: &[&'static str] = &[
     include_str!("../inputs/day1.txt"),
@@ -20,6 +21,7 @@ const INPUTS: &[&'static str] = &[
     include_str!("../inputs/day6.txt"),
     include_str!("../inputs/day7.txt"),
     include_str!("../inputs/day8.txt"),
+    include_str!("../inputs/day9.txt"),
 ];
 const TEST_INPUTS: &[&'static str] = &[
     include_str!("../tests/day1.txt"),
@@ -30,6 +32,7 @@ const TEST_INPUTS: &[&'static str] = &[
     include_str!("../tests/day6.txt"),
     include_str!("../tests/day7.txt"),
     include_str!("../tests/day8.txt"),
+    include_str!("../tests/day9.txt"),
 ];
 
 const fn min(a: usize, b: usize) -> usize {
@@ -121,6 +124,7 @@ pub fn instantiate(day: NonZero<u8>, test_instance: bool) -> Result<Box<dyn Day>
         6 => Ok(Box::new(Day6::new(data)?)),
         7 => Ok(Box::new(Day7::new(data)?)),
         8 => Ok(Box::new(Day8::new(data)?)),
+        9 => Ok(Box::new(Day9::new(data)?)),
         _ => Err(DayNotImplemented(day)),
     }
 }
