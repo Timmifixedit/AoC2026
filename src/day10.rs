@@ -2,6 +2,7 @@ use crate::day::{AoCError, Day, Int, Res};
 use nalgebra::DMatrix;
 use std::cmp::{Ordering, Reverse};
 use std::collections::{BinaryHeap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 pub struct Day10 {
@@ -66,41 +67,39 @@ fn adjacent(grid: &DMatrix<char>, pos: &(usize, usize)) -> Vec<(usize, usize)> {
     .collect()
 }
 
-#[derive(Debug, Clone, Eq)]
-struct SearchNode {
-    pos: (usize, usize),
-    parent: Option<Rc<SearchNode>>,
+#[derive(Debug, Clone)]
+struct SearchNode<T> {
+    state: T,
+    parent: Option<Rc<SearchNode<T>>>,
     g_value: usize,
     f_value: usize,
 }
 
-impl PartialEq<Self> for SearchNode {
+impl<T> PartialEq<Self> for SearchNode<T> {
     fn eq(&self, other: &Self) -> bool {
         self.f_value == other.f_value
     }
 }
 
-impl PartialOrd for SearchNode {
+impl<T> PartialOrd for SearchNode<T> {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         self.f_value.partial_cmp(&other.f_value)
     }
 }
 
-impl Ord for SearchNode {
+impl<T> Eq for SearchNode<T> {}
+
+impl<T> Ord for SearchNode<T> {
     fn cmp(&self, other: &Self) -> Ordering {
         self.partial_cmp(other).unwrap()
     }
 }
 
-impl SearchNode {
-    fn descendent_of(
-        parent: Option<Rc<SearchNode>>,
-        pos: (usize, usize),
-        h_value: usize,
-    ) -> Reverse<Self> {
+impl<T: Hash> SearchNode<T> {
+    fn descendent_of(parent: Option<Rc<SearchNode<T>>>, state: T, h_value: usize) -> Reverse<Self> {
         let g_value = parent.as_ref().map(|p| p.g_value + 1).unwrap_or(0);
         Reverse(Self {
-            pos,
+            state,
             parent,
             g_value,
             f_value: g_value + h_value,
@@ -108,33 +107,35 @@ impl SearchNode {
     }
 }
 
-fn a_star(
-    grid: &DMatrix<char>,
-    start: &(usize, usize),
-    goal: &(usize, usize),
-) -> Option<SearchNode> {
+impl<T: Hash> Hash for SearchNode<T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.state.hash(state);
+    }
+}
+
+fn a_star<T, H, E>(start: &T, goal: &T, expand: E, h: H) -> Option<SearchNode<T>>
+where
+    T: PartialEq + Hash + Eq + Clone,
+    E: Fn(&T) -> Vec<T>,
+    H: Fn(&T, &T) -> usize,
+{
     let mut open = BinaryHeap::new();
     open.push(SearchNode::descendent_of(None, start.clone(), 0));
     let mut visited = HashSet::new();
-    let h = |pos: &(usize, usize)| {
-        let dx = pos.0.abs_diff(goal.0);
-        let dy = pos.1.abs_diff(goal.1);
-        dx + dy
-    };
     while !open.is_empty() {
         let curr = open.pop().unwrap();
-        if curr.0.pos == *goal {
+        if curr.0.state == *goal {
             return Some(curr.0);
         }
 
-        visited.insert(curr.0.pos);
-        let neighbors = adjacent(grid, &curr.0.pos);
+        visited.insert(curr.0.state.clone());
+        let neighbors = expand(&curr.0.state);
         for n in neighbors {
             if visited.contains(&n) {
                 continue;
             }
 
-            let h_value = h(&n);
+            let h_value = h(&n, goal);
             open.push(SearchNode::descendent_of(
                 Some(Rc::new(curr.0.clone())),
                 n,
@@ -146,11 +147,11 @@ fn a_star(
     None
 }
 
-fn reconstruct_path(curr: &SearchNode) -> Vec<(usize, usize)> {
-    let mut path = vec![curr.pos];
+fn reconstruct_path<T: Clone>(curr: &SearchNode<T>) -> Vec<T> {
+    let mut path = vec![curr.state.clone()];
     let mut curr = curr;
     while let Some(parent) = &curr.parent {
-        path.push(parent.pos);
+        path.push(parent.state.clone());
         curr = parent;
     }
     path.reverse();
@@ -179,6 +180,11 @@ fn get_robot_goal_pairs(grid: &DMatrix<char>) -> Vec<((usize, usize), (usize, us
     ret
 }
 
+fn manhattan(pos1: &(usize, usize), pos2: &(usize, usize)) -> usize {
+    (pos1.0 as isize - pos2.0 as isize).abs() as usize
+        + (pos1.1 as isize - pos2.1 as isize).abs() as usize
+}
+
 impl Day for Day10 {
     fn part_1(&self) -> Res {
         let mut product = 1;
@@ -186,9 +192,11 @@ impl Day for Day10 {
             let robot_pairs = get_robot_goal_pairs(&grid);
             let mut sum = 0;
             for (robot, goal) in robot_pairs {
-                let node = a_star(&grid, &robot, &goal).ok_or(AoCError::LogicError(format!(
-                    "No path found for robot at {robot:?} and goal {goal:?} in field {n}"
-                )))?;
+                let node = a_star(&robot, &goal, |pos| adjacent(grid, pos), manhattan).ok_or(
+                    AoCError::LogicError(format!(
+                        "No path found for robot at {robot:?} and goal {goal:?} in field {n}"
+                    )),
+                )?;
                 let path = reconstruct_path(&node);
                 sum += path.len() - 1;
             }
