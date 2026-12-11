@@ -1,7 +1,7 @@
 use crate::day::{AoCError, Day, Int, Res};
 use nalgebra::DMatrix;
 use std::cmp::{Ordering, Reverse};
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::{BinaryHeap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -70,7 +70,6 @@ fn adjacent(grid: &DMatrix<char>, pos: &(usize, usize)) -> Vec<(usize, usize)> {
         .flatten()
         .collect()
 }
-
 
 #[derive(Debug, Clone)]
 struct SearchNode<T> {
@@ -202,7 +201,6 @@ fn max_manhattan(pos1: &MultiPos, pos2: &MultiPos) -> usize {
         .unwrap()
 }
 
-
 #[derive(PartialEq, Eq, Hash, Clone)]
 struct MultiPos(Vec<(usize, usize)>);
 
@@ -221,7 +219,28 @@ fn expand_multi(grid: &DMatrix<char>, pos: &MultiPos) -> [MultiPos; 4] {
     ]
 }
 
+fn precompute_distances(grid: &DMatrix<char>, goals: &MultiPos) -> DMatrix<i64> {
+    let mut distances = DMatrix::from_iterator(
+        grid.nrows(),
+        grid.ncols(),
+        grid.iter().map(|c| if *c == '#' { -1 } else { -2 }),
+    );
+    for goal in &goals.0 {
+        let mut to_explore = VecDeque::new();
+        to_explore.push_back(*goal);
+        distances[*goal] = 0;
+        while let Some(current) = to_explore.pop_front() {
+            for neighbor in adjacent(grid, &current) {
+                if distances[neighbor] == -2 {
+                    distances[neighbor] = distances[current] + 1;
+                    to_explore.push_back(neighbor);
+                }
+            }
+        }
+    }
 
+    distances
+}
 
 impl Day for Day10 {
     fn part_1(&self) -> Res {
@@ -256,21 +275,21 @@ impl Day for Day10 {
 
             let robots = MultiPos(robots);
             let goals = MultiPos(goals);
+            let h_matrix = precompute_distances(&grid, &goals);
             let node = a_star(
                 &robots,
                 &goals,
                 |state| expand_multi(&grid, state),
-                max_manhattan,
+                |curr, _goal| curr.0.iter().map(|robot| h_matrix[*robot]).max().unwrap() as usize,
             )
-                .ok_or(AoCError::LogicError(format!(
-                    "No broadcast pattern found for grid {n}"
-                )))?;
+            .ok_or(AoCError::LogicError(format!(
+                "No broadcast pattern found for grid {n}"
+            )))?;
             let path = reconstruct_path(&node);
             println!("len {}", path.len());
             product *= (path.len() - 1) as Int;
         }
 
         Ok(product.into())
-
     }
 }
