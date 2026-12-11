@@ -42,7 +42,7 @@ impl Day10 {
     }
 }
 
-fn adjacent(grid: &DMatrix<char>, pos: &(usize, usize)) -> Vec<(usize, usize)> {
+fn adjacent_candidates(grid: &DMatrix<char>, pos: &(usize, usize)) -> [Option<(usize, usize)>; 4] {
     let above = pos.0.checked_sub(1).map(|y| (y, pos.1));
     let below = if pos.0 < grid.nrows() - 1 {
         Some((pos.0 + 1, pos.1))
@@ -56,16 +56,21 @@ fn adjacent(grid: &DMatrix<char>, pos: &(usize, usize)) -> Vec<(usize, usize)> {
         None
     };
 
-    vec![
+    [
         above.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
         below.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
         left.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
         right.and_then(|pos| if grid[pos] != '#' { Some(pos) } else { None }),
     ]
-    .into_iter()
-    .flatten()
-    .collect()
 }
+
+fn adjacent(grid: &DMatrix<char>, pos: &(usize, usize)) -> Vec<(usize, usize)> {
+    adjacent_candidates(grid, pos)
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
 
 #[derive(Debug, Clone)]
 struct SearchNode<T> {
@@ -113,10 +118,11 @@ impl<T: Hash> Hash for SearchNode<T> {
     }
 }
 
-fn a_star<T, H, E>(start: &T, goal: &T, expand: E, h: H) -> Option<SearchNode<T>>
+fn a_star<T, H, E, C>(start: &T, goal: &T, expand: E, h: H) -> Option<SearchNode<T>>
 where
     T: PartialEq + Hash + Eq + Clone,
-    E: Fn(&T) -> Vec<T>,
+    C: IntoIterator<Item = T>,
+    E: Fn(&T) -> C,
     H: Fn(&T, &T) -> usize,
 {
     let mut open = BinaryHeap::new();
@@ -128,7 +134,9 @@ where
             return Some(curr.0);
         }
 
-        visited.insert(curr.0.state.clone());
+        if !visited.insert(curr.0.state.clone()) {
+            continue;
+        }
         let neighbors = expand(&curr.0.state);
         for n in neighbors {
             if visited.contains(&n) {
@@ -185,6 +193,36 @@ fn manhattan(pos1: &(usize, usize), pos2: &(usize, usize)) -> usize {
         + (pos1.1 as isize - pos2.1 as isize).abs() as usize
 }
 
+fn max_manhattan(pos1: &MultiPos, pos2: &MultiPos) -> usize {
+    pos1.0
+        .iter()
+        .zip(pos2.0.iter())
+        .map(|(p1, p2)| manhattan(p1, p2))
+        .max()
+        .unwrap()
+}
+
+
+#[derive(PartialEq, Eq, Hash, Clone)]
+struct MultiPos(Vec<(usize, usize)>);
+
+fn expand_multi(grid: &DMatrix<char>, pos: &MultiPos) -> [MultiPos; 4] {
+    let candidates = pos
+        .0
+        .iter()
+        .map(|p| adjacent_candidates(grid, p).map(|c| c.unwrap_or(*p)))
+        .collect::<Vec<_>>();
+
+    [
+        MultiPos(candidates.iter().map(|cdts| cdts[0]).collect()),
+        MultiPos(candidates.iter().map(|cdts| cdts[1]).collect()),
+        MultiPos(candidates.iter().map(|cdts| cdts[2]).collect()),
+        MultiPos(candidates.iter().map(|cdts| cdts[3]).collect()),
+    ]
+}
+
+
+
 impl Day for Day10 {
     fn part_1(&self) -> Res {
         let mut product = 1;
@@ -207,6 +245,32 @@ impl Day for Day10 {
     }
 
     fn part_2(&self) -> Res {
-        todo!()
+        let mut product = 1;
+        for (n, grid) in self.fields.iter().enumerate() {
+            let mut robots = Vec::new();
+            let mut goals = Vec::new();
+            for (robot, goal) in get_robot_goal_pairs(&grid) {
+                robots.push(robot);
+                goals.push(goal);
+            }
+
+            let robots = MultiPos(robots);
+            let goals = MultiPos(goals);
+            let node = a_star(
+                &robots,
+                &goals,
+                |state| expand_multi(&grid, state),
+                max_manhattan,
+            )
+                .ok_or(AoCError::LogicError(format!(
+                    "No broadcast pattern found for grid {n}"
+                )))?;
+            let path = reconstruct_path(&node);
+            println!("len {}", path.len());
+            product *= (path.len() - 1) as Int;
+        }
+
+        Ok(product.into())
+
     }
 }
